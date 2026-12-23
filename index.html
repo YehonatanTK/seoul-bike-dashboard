@@ -1,26 +1,1284 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seoul Bike Sharing | Demand & Operations</title><style>
-:root{--ink:#26323b;--muted:#53616b;--paper:#f2f4f5;--blue:#235f92;--accent:#a65c14;--line:#d7dde1}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px Arial,Helvetica,sans-serif}main{height:100vh;min-height:680px;max-width:1800px;margin:auto;padding:16px 24px;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:11px}header{display:flex;justify-content:space-between;align-items:center;gap:18px}h1,h2,p{margin:0}h1{font-size:clamp(25px,3.3vw,45px);letter-spacing:-1.5px;line-height:1.04}h2{font-size:17px;line-height:1.18}.sub,.note,footer{color:var(--muted);font-size:12px;line-height:1.35}.sub{margin-top:5px}.tag{font-size:12px;white-space:nowrap;color:var(--muted)}.filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.filters label{display:grid;gap:3px;font-size:12px;font-weight:bold;color:var(--muted)}select,button,.file{font:inherit;color:var(--ink);background:white;border:1px solid #9eaab3;border-radius:4px;padding:7px 10px}button,.file,select{cursor:pointer}button:hover,.file:hover{border-color:var(--blue)}button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid var(--blue);outline-offset:2px}.file input{max-width:205px;font-size:12px}#status{margin-left:auto;max-width:350px;text-align:right;font-size:12px;color:var(--muted)}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi,.panel{background:white;border:1px solid var(--line);border-radius:5px;min-width:0;min-height:0}.kpi{padding:10px 13px;display:grid;gap:3px}.kpi:first-child{border-top:3px solid var(--blue)}.kpi .label{font-weight:bold;font-size:13px}.value{font-size:clamp(24px,3vw,40px);font-weight:bold;font-variant-numeric:tabular-nums;line-height:1.05}.kpi:first-child .value{color:var(--blue)}.charts{display:grid;grid-template-columns:1.3fr 1fr;grid-template-rows:1fr 1fr;gap:10px;min-height:0}.panel{padding:10px 13px;display:flex;flex-direction:column;gap:3px}.panel .graphic{flex:1;min-height:0;position:relative}.graphic svg{width:100%;height:100%;display:block;overflow:visible}.graphic svg text{font-family:Arial,Helvetica,sans-serif;fill:var(--muted);font-size:13px}.graphic svg .em{fill:var(--ink);font-weight:bold}.graphic svg .grid{stroke:var(--line);stroke-width:1}.graphic svg .axis{stroke:#88949c;stroke-width:1}.graphic svg .clickable{cursor:pointer}.graphic svg .clickable:focus{outline:none;stroke:var(--accent);stroke-width:3}footer{display:flex;justify-content:space-between;gap:12px;align-items:center}a{color:var(--blue)}.empty{display:grid;place-items:center;color:var(--muted);height:100%;text-align:center;padding:12px}.alert{color:var(--accent);font-weight:bold}dialog{border:1px solid var(--line);border-radius:8px;max-width:min(900px,94vw);width:850px;padding:24px;color:var(--ink)}dialog::backdrop{background:#26323b88}dialog header{margin-bottom:12px}.details{max-height:50vh;overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}th{background:var(--paper);position:sticky;top:0}#detailSummary{margin-bottom:10px}.legend{display:inline-flex;align-items:center;gap:5px}.swatches{display:inline-flex;gap:2px}.swatches i{width:13px;height:10px;background:var(--blue)}@media(max-width:900px){main{padding:12px;gap:8px;min-height:720px}.tag{display:none}.filters{gap:6px}#status{text-align:left;margin-left:0}.panel{padding:8px}.sub,.note{font-size:11px}.kpi{padding:8px}.charts{grid-template-columns:1.15fr 1fr}}@media(max-width:650px){main{height:auto;min-height:100vh;display:block}header,.filters,.kpis,.charts,footer{margin-bottom:12px}.kpis{grid-template-columns:1fr 1fr}.charts{display:grid;grid-template-columns:1fr;grid-template-rows:repeat(4,240px)}footer{display:block}.filters{align-items:start}.file input{max-width:160px}}
-</style></head><body><main><header><div><h1>Seoul bike sharing</h1><p class="sub">Demand &amp; operations · Historical hourly rentals · <span id="period">Dec 2017 – Nov 2018</span></p></div><div class="tag">Operations planning / citywide</div></header>
-<section class="filters" aria-label="Dashboard filters"><label>Season<select id="season"><option value="all">All seasons</option><option>Spring</option><option>Summer</option><option>Autumn</option><option>Winter</option></select></label><label>Day type<select id="day"><option value="all">All days</option><option value="weekday">Weekdays</option><option value="weekend">Weekends</option></select></label><label>Holiday<select id="holiday"><option value="all">All days</option><option>Holiday</option><option>No Holiday</option></select></label><label>Service status<select id="service"><option value="all">All hours</option><option value="Yes">Operating only</option><option value="No">Not operating</option></select></label><button id="reset">Reset</button><label class="file">Load source CSV<input type="file" id="file" accept=".csv,text/csv"></label><span id="status" role="status" aria-live="polite">Loading source dataset…</span></section>
-<section class="kpis" aria-label="Key performance indicators"><article class="kpi"><div class="label">Total rentals</div><div class="value" id="total">—</div><p class="note" id="totalNote">Share of full period</p></article><article class="kpi"><div class="label">Rentals / selected date</div><div class="value" id="daily">—</div><p class="note" id="dailyNote">Compared with full period</p></article><article class="kpi"><div class="label">Rentals / recorded hour</div><div class="value" id="hourly">—</div><p class="note" id="hourlyNote">Compared with full period</p></article><article class="kpi"><div class="label">Peak average hour</div><div class="value" id="peak">—</div><p class="note" id="peakNote">Compared with selected average</p></article></section>
-<section class="charts" aria-label="Demand patterns"><article class="panel"><h2 id="hourTitle">Average rentals by hour</h2><p class="note">Rentals/hour · Blue: selection · Gray dashed: full period · Click a point</p><div class="graphic" id="hourChart"></div></article><article class="panel"><h2 id="seasonTitle">Average hourly demand by season</h2><p class="note">Rentals/hour · Orange dashed: full-period mean · Click a bar</p><div class="graphic" id="seasonChart"></div></article><article class="panel"><h2 id="heatTitle">Weekly demand pattern</h2><p class="note">Average rentals by weekday and hour · Select a cell for details</p><div class="graphic" id="heatChart"></div><p class="note legend">0 <span class="swatches"><i style="opacity:.08"></i><i style="opacity:.3"></i><i style="opacity:.55"></i><i style="opacity:.8"></i><i></i></span><span id="heatMax">—</span> rentals/hour · blank = no records</p></article><article class="panel"><h2 id="weatherTitle">Temperature and rental demand</h2><p class="note">Rentals/hour · Dots: hours · Orange: 5°C band means · Not causal</p><div class="graphic" id="weatherChart"></div></article></section>
-<footer><span>Source: <a href="https://doi.org/10.24432/C5F62R" target="_blank" rel="noopener">UCI Seoul Bike Sharing Demand (CC BY 4.0)</a> · Observed rentals, not unmet demand or fleet capacity.</span><span>Benchmark: all recorded hours; no external target supplied.</span></footer></main>
-<dialog id="detail"><header><h2 id="detailTitle">Hourly detail</h2><button id="close">Close</button></header><p id="detailSummary"></p><div class="details"><table><thead><tr><th>Date</th><th>Hour</th><th>Rentals</th><th>Temperature (°C)</th><th>Holiday</th><th>Operating</th></tr></thead><tbody id="detailRows"></tbody></table></div></dialog>
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seoul Bike Sharing | Demand & Operations</title>
+
+<style>
+:root {
+  --ink: #26323b;
+  --muted: #53616b;
+  --paper: #f2f4f5;
+  --blue: #235f92;
+  --accent: #a65c14;
+  --line: #d7dde1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px Arial, Helvetica, sans-serif;
+}
+
+main {
+  height: 100vh;
+  min-height: 680px;
+  max-width: 1800px;
+  margin: auto;
+  padding: 16px 24px;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: 11px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(25px, 3.3vw, 45px);
+  letter-spacing: -1.5px;
+  line-height: 1.04;
+}
+
+h2 {
+  font-size: 17px;
+  line-height: 1.18;
+}
+
+.sub, .note, footer {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.sub {
+  margin-top: 5px;
+}
+
+.tag {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.filters {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.filters .file[hidden] {
+  display: none;
+}
+
+.filters label {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--muted);
+}
+
+select, button, .file {
+  font: inherit;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #9eaab3;
+  border-radius: 4px;
+  padding: 7px 10px;
+}
+
+button, .file, select {
+  cursor: pointer;
+}
+
+button:hover, .file:hover {
+  border-color: var(--blue);
+}
+
+button:focus-visible,
+select:focus-visible,
+.file:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.file input {
+  max-width: 205px;
+  font-size: 12px;
+}
+
+#status {
+  margin-left: auto;
+  max-width: 350px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.kpi, .panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.kpi {
+  padding: 10px 13px;
+  display: grid;
+  gap: 3px;
+}
+
+.kpi:first-child {
+  border-top: 3px solid var(--blue);
+}
+
+.kpi .label {
+  font-weight: bold;
+  font-size: 13px;
+}
+
+.value {
+  font-size: clamp(24px, 3vw, 40px);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.kpi:first-child .value {
+  color: var(--blue);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+  min-height: 0;
+}
+
+.panel {
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.panel .graphic {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.graphic svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.graphic svg text {
+  font-family: Arial, Helvetica, sans-serif;
+  fill: var(--muted);
+  font-size: 13px;
+}
+
+.graphic svg .em {
+  fill: var(--ink);
+  font-weight: bold;
+}
+
+.graphic svg .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.graphic svg .axis {
+  stroke: #88949c;
+  stroke-width: 1;
+}
+
+.graphic svg .clickable {
+  cursor: pointer;
+}
+
+.graphic svg .clickable:focus {
+  outline: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+a {
+  color: var(--blue);
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  height: 100%;
+  text-align: center;
+  padding: 12px;
+}
+
+.alert {
+  color: var(--accent);
+  font-weight: bold;
+}
+
+dialog {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  max-width: min(900px, 94vw);
+  width: 850px;
+  padding: 24px;
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: #26323b88;
+}
+
+dialog header {
+  margin-bottom: 12px;
+}
+
+.details {
+  max-height: 50vh;
+  overflow: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+th, td {
+  text-align: left;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  background: var(--paper);
+  position: sticky;
+  top: 0;
+}
+
+#detailSummary {
+  margin-bottom: 10px;
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatches {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.swatches i {
+  width: 13px;
+  height: 10px;
+  background: var(--blue);
+}
+
+@media(max-width: 900px) {
+  main {
+    padding: 12px;
+    gap: 8px;
+    min-height: 720px;
+  }
+
+  .tag {
+    display: none;
+  }
+
+  .filters {
+    gap: 6px;
+  }
+
+  #status {
+    text-align: left;
+    margin-left: 0;
+  }
+
+  .panel {
+    padding: 8px;
+  }
+
+  .sub, .note {
+    font-size: 11px;
+  }
+
+  .kpi {
+    padding: 8px;
+  }
+
+  .charts {
+    grid-template-columns: 1.15fr 1fr;
+  }
+}
+
+@media(max-width: 650px) {
+  main {
+    height: auto;
+    min-height: 100vh;
+    display: block;
+  }
+
+  header, .filters, .kpis, .charts, footer {
+    margin-bottom: 12px;
+  }
+
+  .kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .charts {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(4, 240px);
+  }
+
+  footer {
+    display: block;
+  }
+
+  .filters {
+    align-items: start;
+  }
+
+  .file input {
+    max-width: 160px;
+  }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+  <div>
+    <h1>Seoul bike sharing</h1>
+    <p class="sub">
+      Demand &amp; operations · Historical hourly rentals ·
+      <span id="period">Dec 2017 – Nov 2018</span>
+    </p>
+  </div>
+  <div class="tag">Operations planning / citywide</div>
+</header>
+
+<section class="filters" aria-label="Dashboard filters">
+
+  <label>
+    Season
+    <select id="season">
+      <option value="all">All seasons</option>
+      <option>Spring</option>
+      <option>Summer</option>
+      <option>Autumn</option>
+      <option>Winter</option>
+    </select>
+  </label>
+
+  <label>
+    Day type
+    <select id="day">
+      <option value="all">All days</option>
+      <option value="weekday">Weekdays</option>
+      <option value="weekend">Weekends</option>
+    </select>
+  </label>
+
+  <label>
+    Holiday
+    <select id="holiday">
+      <option value="all">All days</option>
+      <option>Holiday</option>
+      <option>No Holiday</option>
+    </select>
+  </label>
+
+  <label>
+    Service status
+    <select id="service">
+      <option value="all">All hours</option>
+      <option value="Yes">Operating only</option>
+      <option value="No">Not operating</option>
+    </select>
+  </label>
+
+  <button id="reset">Reset</button>
+
+  <label class="file" hidden>
+    Load source CSV
+    <input type="file" id="file" accept=".csv,text/csv">
+  </label>
+
+  <span id="status" role="status" aria-live="polite">
+    Loading source dataset…
+  </span>
+
+</section>
+
+<section class="kpis" aria-label="Key performance indicators">
+
+  <article class="kpi">
+    <div class="label">Total rentals</div>
+    <div class="value" id="total">—</div>
+    <p class="note" id="totalNote">Share of full period</p>
+  </article>
+
+  <article class="kpi">
+    <div class="label">Rentals / selected date</div>
+    <div class="value" id="daily">—</div>
+    <p class="note" id="dailyNote">Compared with full period</p>
+  </article>
+
+  <article class="kpi">
+    <div class="label">Rentals / recorded hour</div>
+    <div class="value" id="hourly">—</div>
+    <p class="note" id="hourlyNote">Compared with full period</p>
+  </article>
+
+  <article class="kpi">
+    <div class="label">Peak average hour</div>
+    <div class="value" id="peak">—</div>
+    <p class="note" id="peakNote">Compared with selected average</p>
+  </article>
+
+</section>
+
+<section class="charts" aria-label="Demand patterns">
+
+  <article class="panel">
+    <h2 id="hourTitle">Average rentals by hour</h2>
+    <p class="note">
+      Rentals/hour · Blue: selection · Gray dashed: full period · Click a point
+    </p>
+    <div class="graphic" id="hourChart"></div>
+  </article>
+
+  <article class="panel">
+    <h2 id="seasonTitle">Average hourly demand by season</h2>
+    <p class="note">
+      Rentals/hour · Orange dashed: full-period mean · Click a bar
+    </p>
+    <div class="graphic" id="seasonChart"></div>
+  </article>
+
+  <article class="panel">
+    <h2 id="heatTitle">Weekly demand pattern</h2>
+    <p class="note">
+      Average rentals by weekday and hour · Select a cell for details
+    </p>
+    <div class="graphic" id="heatChart"></div>
+
+    <p class="note legend">
+      0
+      <span class="swatches">
+        <i style="opacity:.08"></i>
+        <i style="opacity:.3"></i>
+        <i style="opacity:.55"></i>
+        <i style="opacity:.8"></i>
+        <i></i>
+      </span>
+      <span id="heatMax">—</span>
+      rentals/hour · blank = no records
+    </p>
+  </article>
+
+  <article class="panel">
+    <h2 id="weatherTitle">Temperature and rental demand</h2>
+    <p class="note">
+      Rentals/hour · Dots: hours · Orange: 5°C band means · Not causal
+    </p>
+    <div class="graphic" id="weatherChart"></div>
+  </article>
+
+</section>
+
+<footer>
+  <span>
+    Source:
+    <a href="https://doi.org/10.24432/C5F62R"
+       target="_blank" rel="noopener">
+      UCI Seoul Bike Sharing Demand (CC BY 4.0)
+    </a>
+    · Observed rentals, not unmet demand or fleet capacity.
+  </span>
+  <span>Benchmark: all recorded hours; no external target supplied.</span>
+</footer>
+
+</main>
+
+<dialog id="detail">
+  <header>
+    <h2 id="detailTitle">Hourly detail</h2>
+    <button id="close">Close</button>
+  </header>
+
+  <p id="detailSummary"></p>
+
+  <div class="details">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Hour</th>
+          <th>Rentals</th>
+          <th>Temperature (°C)</th>
+          <th>Holiday</th>
+          <th>Operating</th>
+        </tr>
+      </thead>
+      <tbody id="detailRows"></tbody>
+    </table>
+  </div>
+</dialog>
+
 <script>
 'use strict';
-const $=id=>document.getElementById(id), fmt=n=>Number.isFinite(n)?Math.round(n).toLocaleString('en-US'):'—', pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—', hh=h=>String(h).padStart(2,'0')+':00', sum=a=>a.reduce((s,r)=>s+r.n,0), avg=a=>a.length?sum(a)/a.length:NaN, days=a=>new Set(a.map(r=>r.date)).size, dayAvg=a=>a.length?sum(a)/days(a):NaN, seasons=['Spring','Summer','Autumn','Winter'], weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], hours=Array.from({length:24},(_,i)=>i), blue='#235f92', gray='#a3aeb6', orange='#a65c14';let all=[],selected=[];
-function parseCSV(text){const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/), split=s=>s.split(',').map(x=>x.trim().replace(/^"|"$/g,'')), head=split(lines.shift()), norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''), h=head.map(norm), ix=(s)=>h.findIndex(x=>x===s||x.startsWith(s)), ids=['date','rentedbikecount','hour','temperature','seasons','holiday','functioningday'].map(ix);if(head.length!==14||ids.some(i=>i<0))throw Error('Expected the original SeoulBikeData.csv with 14 columns.');const seen=new Set();let data=lines.filter(x=>x.trim()).map((line,i)=>{const a=split(line);if(a.length!==14)throw Error('Invalid column count at row '+(i+2));const [date,n,hour,temp,season,holiday,service]=ids.map(j=>a[j]);const m=date.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);if(!m)throw Error('Expected day/month/year dates.');const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));const iso=d.toISOString().slice(0,10);if(d.getUTCDate()!==+m[1]||d.getUTCMonth()!==+m[2]-1||!n||!hour||!temp||!Number.isInteger(+n)||+n<0||!Number.isInteger(+hour)||+hour<0||+hour>23||!Number.isFinite(+temp)||!seasons.includes(season)||!['Holiday','No Holiday'].includes(holiday)||!['Yes','No'].includes(service))throw Error('Invalid value at row '+(i+2));const key=iso+' '+hour;if(seen.has(key))throw Error('Duplicate date/hour: '+key);seen.add(key);return {date:iso,n:+n,h:+hour,t:+temp,s:season,holiday,service,day:(d.getUTCDay()+6)%7};});if(data.length!==8760||days(data)!==365)throw Error('Expected 8,760 hourly rows covering 365 dates; found '+data.length+'.');return data.sort((a,b)=>a.date.localeCompare(b.date)||a.h-b.h);}
-function load(text,source){all=parseCSV(text);$('period').textContent=all[0].date+' to '+all.at(-1).date;$('status').className='';$('status').textContent='8,760 source rows loaded · '+source;render();}
-function diff(n,b){if(!Number.isFinite(n)||!Number.isFinite(b)||b===0)return 'No comparable baseline';const d=(n/b-1)*100;return (d>0?'+':'')+d.toFixed(1)+'% vs full period ('+fmt(b)+')';}
-function render(){if(!all.length)return;let s=$('season').value,d=$('day').value,h=$('holiday').value,f=$('service').value;selected=all.filter(r=>(s==='all'||r.s===s)&&(d==='all'||(d==='weekday'?r.day<5:r.day>=5))&&(h==='all'||r.holiday===h)&&(f==='all'||r.service===f));let a=selected, n=sum(a), av=avg(a), by=hours.map(h=>avg(a.filter(r=>r.h===h))), peak=by.reduce((best,v,i)=>Number.isFinite(v)&&(best===-1||v>by[best])?i:best,-1);$('total').textContent=fmt(n);$('totalNote').textContent=pct(n/sum(all)*100)+' of full-period rentals · '+fmt(a.length)+' hours';$('daily').textContent=fmt(dayAvg(a));$('dailyNote').textContent=diff(dayAvg(a),dayAvg(all));$('hourly').textContent=fmt(av);$('hourlyNote').textContent=diff(av,avg(all));$('peak').textContent=peak<0||!n?'—':hh(peak);$('peakNote').textContent=peak<0||!n?'No positive rentals':fmt(by[peak])+' rentals/hour · '+(av? (by[peak]/av).toFixed(2)+'× selected mean':'—');$('status').textContent=fmt(a.length)+' / '+fmt(all.length)+' hours · '+days(a)+' selected dates';hourChart(by,peak);seasonChart();heatChart();weatherChart();}
-const svg=(w,h,s)=>`<svg viewBox="0 0 ${w} ${h}" role="group" xmlns="http://www.w3.org/2000/svg">${s}</svg>`, txt=(x,y,t,anchor='middle',cls='')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${t}</text>`, line=(x,y,X,Y,cls='grid',extra='')=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" class="${cls}" ${extra}/>`, scaleMax=v=>Math.max(100,Math.ceil(v/100)*100), finite=a=>a.filter(Number.isFinite), empty=id=>$(id).innerHTML='<div class="empty">No records match these filters.</div>';
-function hourChart(by,peak){if(!selected.length){$('hourTitle').textContent='Average rentals by hour';return empty('hourChart')}const base=hours.map(h=>avg(all.filter(r=>r.h===h))), W=650,H=185,L=48,R=18,T=15,B=28,max=scaleMax(Math.max(...finite([...by,...base]))), x=h=>L+h*(W-L-R)/23,y=n=>H-B-n/max*(H-B-T);let p='';for(let i=0;i<=4;i++){let v=max*i/4;p+=line(L,y(v),W-R,y(v))+txt(L-7,y(v)+4,fmt(v),'end')}p+=line(L,H-B,W-R,H-B,'axis');for(let h of [0,4,8,12,16,20,23])p+=txt(x(h),H-8,hh(h));const path=a=>a.map((v,i)=>Number.isFinite(v)?`${i===0||!Number.isFinite(a[i-1])?'M':'L'}${x(i)},${y(v)}`:'').join(' ');p+=`<path d="${path(base)}" fill="none" stroke="${gray}" stroke-width="2" stroke-dasharray="5 4"/><path d="${path(by)}" fill="none" stroke="${blue}" stroke-width="2.5"/>`;by.forEach((v,i)=>{if(Number.isFinite(v))p+=`<circle class="clickable" tabindex="0" role="button" aria-label="${hh(i)}: ${fmt(v)} average rentals; show details" data-hour="${i}" cx="${x(i)}" cy="${y(v)}" r="${i===peak?4.5:3}" fill="${i===peak?orange:blue}"><title>${hh(i)}: ${fmt(v)} rentals/hour</title></circle>`});$('hourTitle').textContent=peak>=0&&sum(selected)>0?'Demand peaks at '+hh(peak)+' on average':'Average rentals by hour';$('hourChart').innerHTML=svg(W,H,p);bind($('hourChart'),'[data-hour]',e=>showDetail(selected.filter(r=>r.h===+e.dataset.hour),'Hourly records · '+hh(+e.dataset.hour)));}
-function seasonChart(){if(!selected.length){$('seasonTitle').textContent='Average hourly demand by season';return empty('seasonChart')}const v=seasons.map(s=>({s,v:avg(selected.filter(r=>r.s===s))})).filter(d=>Number.isFinite(d.v)).sort((a,b)=>b.v-a.v),W=480,H=180,L=70,R=50,T=8,B=27,max=scaleMax(Math.max(avg(all),...v.map(d=>d.v))), x=n=>L+n/max*(W-L-R);let p='';for(let i=0;i<=4;i++){let n=max*i/4;p+=line(x(n),T,x(n),H-B)+txt(x(n),H-8,fmt(n))}v.forEach((d,i)=>{let y=T+i*(H-B-T)/v.length+5,h=Math.min(23,(H-B-T)/v.length-9);p+=txt(L-8,y+h/2+4,d.s,'end')+`<rect class="clickable" tabindex="0" role="button" aria-label="${d.s}: ${fmt(d.v)} rentals per hour; filter" data-season="${d.s}" x="${L}" y="${y}" width="${x(d.v)-L}" height="${h}" fill="${i===0?blue:gray}"><title>${d.s}: ${fmt(d.v)} rentals/hour</title></rect>`+txt(x(d.v)+7,y+h/2+4,fmt(d.v),'start','em')});p+=`<line x1="${x(avg(all))}" x2="${x(avg(all))}" y1="${T}" y2="${H-B}" stroke="${orange}" stroke-dasharray="4 3" stroke-width="1.5"><title>Full-period mean: ${fmt(avg(all))}</title></line>`;$('seasonTitle').textContent=v.length>1&&v[0].v>0?v[0].s+' has the highest hourly demand':'Average hourly demand by season';$('seasonChart').innerHTML=svg(W,H,p);bind($('seasonChart'),'[data-season]',e=>{$('season').value=$('season').value===e.dataset.season?'all':e.dataset.season;render()});}
-function heatChart(){if(!selected.length){$('heatTitle').textContent='Weekly demand pattern';$('heatMax').textContent='—';return empty('heatChart')}const W=650,H=170,L=39,T=8,R=8,B=23,cw=(W-L-R)/24,ch=(H-T-B)/7, a=weekdays.flatMap((_,d)=>hours.map(h=>({d,h,v:avg(selected.filter(r=>r.day===d&&r.h===h))}))),max=Math.max(1,...finite(a.map(d=>d.v))),best=a.reduce((b,d)=>Number.isFinite(d.v)&&(!b||d.v>b.v)?d:b,null);let p='';weekdays.forEach((d,i)=>p+=txt(L-6,T+i*ch+ch/2+4,d,'end'));hours.filter(h=>h%3===0||h===23).forEach(h=>p+=txt(L+h*cw+cw/2,H-6,h));a.forEach(d=>{const x=L+d.h*cw,y=T+d.d*ch,ok=Number.isFinite(d.v);p+=`<rect ${ok?`class="clickable" tabindex="0" role="button" data-cell="${d.d},${d.h}" aria-label="${weekdays[d.d]} ${hh(d.h)}: ${fmt(d.v)} rentals per hour; details"` :''} x="${x}" y="${y}" width="${cw-1.5}" height="${ch-1.5}" fill="${ok?blue:'#fff'}" fill-opacity="${ok?.08+.92*d.v/max:1}" stroke="${ok?'none':'#d7dde1'}"><title>${weekdays[d.d]} ${hh(d.h)}: ${ok?fmt(d.v)+' rentals/hour':'No records'}</title></rect>`});$('heatMax').textContent=fmt(Math.max(0,...finite(a.map(d=>d.v))));$('heatTitle').textContent=best&&best.v>0?weekdays[best.d]+' '+hh(best.h)+' is the busiest weekly slot':'Weekly demand pattern';$('heatChart').innerHTML=svg(W,H,p);bind($('heatChart'),'[data-cell]',e=>{let [d,h]=e.dataset.cell.split(',').map(Number);showDetail(selected.filter(r=>r.day===d&&r.h===h),weekdays[d]+' '+hh(h)+' · matching records')});}
-function weatherChart(){if(!selected.length){$('weatherTitle').textContent='Temperature and rental demand';return empty('weatherChart')}const W=480,H=190,L=48,R=13,T=12,B=36,lo=Math.floor(Math.min(...all.map(r=>r.t))/10)*10,hi=Math.ceil(Math.max(...all.map(r=>r.t))/10)*10,max=scaleMax(Math.max(...all.map(r=>r.n))),x=v=>L+(v-lo)/(hi-lo)*(W-L-R),y=v=>H-B-v/max*(H-B-T);let p='';for(let i=0;i<=4;i++){let v=max*i/4;p+=line(L,y(v),W-R,y(v))+txt(L-6,y(v)+4,fmt(v),'end')}for(let t=lo;t<=hi;t+=10)p+=txt(x(t),H-B+14,t);p+=line(L,T,L,H-B,'axis')+line(L,H-B,W-R,H-B,'axis')+txt((L+W-R)/2,H-3,'Temperature (°C)');for(const r of selected)p+=`<circle cx="${x(r.t).toFixed(1)}" cy="${y(r.n).toFixed(1)}" r="1.4" fill="${blue}" opacity=".24"/>`;const bins=new Map();selected.forEach(r=>{let b=Math.floor(r.t/5)*5;if(!bins.has(b))bins.set(b,[]);bins.get(b).push(r)});let pts=[...bins].filter(([b,a])=>a.length>=10).sort((a,b)=>a[0]-b[0]).map(([b,a])=>({t:a.reduce((s,r)=>s+r.t,0)/a.length,n:avg(a)}));if(pts.length>1)p+=`<polyline points="${pts.map(d=>x(d.t)+','+y(d.n)).join(' ')}" fill="none" stroke="${orange}" stroke-width="2.2"><title>Mean rental count in 5°C bands (at least 10 records)</title></polyline>`;$('weatherTitle').textContent='Temperature and rental demand';$('weatherChart').innerHTML=svg(W,H,p);}
-function bind(root,selector,fn){root.querySelectorAll(selector).forEach(e=>{e.addEventListener('click',()=>fn(e));e.addEventListener('keydown',k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();fn(e)}})})}
-function showDetail(a,title){$('detailTitle').textContent=title;$('detailSummary').textContent=fmt(a.length)+' records · '+fmt(sum(a))+' rentals · '+fmt(avg(a))+' rentals/hour';$('detailRows').innerHTML=a.map(r=>`<tr><td>${r.date}</td><td>${hh(r.h)}</td><td>${fmt(r.n)}</td><td>${r.t}</td><td>${r.holiday}</td><td>${r.service}</td></tr>`).join('');$('detail').showModal()}
-$('close').onclick=()=>$('detail').close();['season','day','holiday','service'].forEach(id=>$(id).onchange=render);$('reset').onclick=()=>{['season','day','holiday','service'].forEach(id=>$(id).value='all');render()};$('file').onchange=async e=>{try{if(e.target.files[0])load(await e.target.files[0].text(),'local CSV')}catch(err){$('status').textContent=err.message;$('status').className='alert'}};
-async function init(){for(const url of ['SeoulBikeData.csv']){try{let r=await fetch(url,{signal:AbortSignal.timeout(7000)});if(!r.ok)continue;let text=await r.text();if(all.length)return;load(text,'bundled source CSV');return}catch(e){}}if(all.length)return;$('status').textContent='Download the UCI CSV and select Load source CSV.';$('status').className='alert';['hourChart','seasonChart','heatChart','weatherChart'].forEach(id=>$(id).innerHTML='<div class="empty">Load the original SeoulBikeData.csv to view actual results.</div>')}
+
+const $ = id => document.getElementById(id);
+
+const fmt = n => Number.isFinite(n)
+  ? Math.round(n).toLocaleString('en-US')
+  : '—';
+
+const pct = n => Number.isFinite(n)
+  ? n.toFixed(1) + '%'
+  : '—';
+
+const hh = h => String(h).padStart(2, '0') + ':00';
+
+const sum = a => a.reduce((s, r) => s + r.n, 0);
+
+const avg = a => a.length ? sum(a) / a.length : NaN;
+
+const days = a => new Set(a.map(r => r.date)).size;
+
+const dayAvg = a => a.length ? sum(a) / days(a) : NaN;
+
+const seasons = ['Spring', 'Summer', 'Autumn', 'Winter'];
+
+const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const hours = Array.from({ length: 24 }, (_, i) => i);
+
+const blue = '#235f92';
+const gray = '#a3aeb6';
+const orange = '#a65c14';
+
+let all = [];
+let selected = [];
+
+
+function parseCSV(text) {
+
+  const lines = text.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+
+  const split = s => s.split(',').map(
+    x => x.trim().replace(/^"|"$/g, '')
+  );
+
+  const head = split(lines.shift());
+
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  const h = head.map(norm);
+
+  const ix = s => h.findIndex(x => x === s || x.startsWith(s));
+
+  const ids = [
+    'date',
+    'rentedbikecount',
+    'hour',
+    'temperature',
+    'seasons',
+    'holiday',
+    'functioningday'
+  ].map(ix);
+
+  if (head.length !== 14 || ids.some(i => i < 0)) {
+    throw Error('Expected the original SeoulBikeData.csv with 14 columns.');
+  }
+
+  const seen = new Set();
+
+  let data = lines.filter(x => x.trim()).map((line, i) => {
+
+    const a = split(line);
+
+    if (a.length !== 14) {
+      throw Error('Invalid column count at row ' + (i + 2));
+    }
+
+    const [
+      date, n, hour, temp, season, holiday, service
+    ] = ids.map(j => a[j]);
+
+    const m = date.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+
+    if (!m) {
+      throw Error('Expected day/month/year dates.');
+    }
+
+    const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+
+    const iso = d.toISOString().slice(0, 10);
+
+    if (
+      d.getUTCDate() !== +m[1] ||
+      d.getUTCMonth() !== +m[2] - 1 ||
+      !n || !hour || !temp ||
+      !Number.isInteger(+n) ||
+      +n < 0 ||
+      !Number.isInteger(+hour) ||
+      +hour < 0 ||
+      +hour > 23 ||
+      !Number.isFinite(+temp) ||
+      !seasons.includes(season) ||
+      !['Holiday', 'No Holiday'].includes(holiday) ||
+      !['Yes', 'No'].includes(service)
+    ) {
+      throw Error('Invalid value at row ' + (i + 2));
+    }
+
+    const key = iso + ' ' + hour;
+
+    if (seen.has(key)) {
+      throw Error('Duplicate date/hour: ' + key);
+    }
+
+    seen.add(key);
+
+    return {
+      date: iso,
+      n: +n,
+      h: +hour,
+      t: +temp,
+      s: season,
+      holiday,
+      service,
+      day: (d.getUTCDay() + 6) % 7
+    };
+  });
+
+  if (data.length !== 8760 || days(data) !== 365) {
+    throw Error(
+      'Expected 8,760 hourly rows covering 365 dates; found '
+      + data.length + '.'
+    );
+  }
+
+  return data.sort(
+    (a, b) => a.date.localeCompare(b.date) || a.h - b.h
+  );
+}
+
+
+function load(text, source) {
+
+  all = parseCSV(text);
+
+  $('period').textContent =
+    all[0].date + ' to ' + all.at(-1).date;
+
+  $('status').className = '';
+
+  $('status').textContent =
+    '8,760 source rows loaded · ' + source;
+
+  render();
+
+  // Hide the CSV upload control after successful loading.
+  document.querySelector('.file').hidden = true;
+}
+
+
+function diff(n, b) {
+
+  if (!Number.isFinite(n) || !Number.isFinite(b) || b === 0) {
+    return 'No comparable baseline';
+  }
+
+  const d = (n / b - 1) * 100;
+
+  return (d > 0 ? '+' : '') +
+    d.toFixed(1) + '% vs full period (' + fmt(b) + ')';
+}
+
+
+function render() {
+
+  if (!all.length) return;
+
+  let s = $('season').value;
+  let d = $('day').value;
+  let h = $('holiday').value;
+  let f = $('service').value;
+
+  selected = all.filter(r =>
+    (s === 'all' || r.s === s) &&
+    (d === 'all' || (d === 'weekday' ? r.day < 5 : r.day >= 5)) &&
+    (h === 'all' || r.holiday === h) &&
+    (f === 'all' || r.service === f)
+  );
+
+  let a = selected;
+  let n = sum(a);
+  let av = avg(a);
+
+  let by = hours.map(h => avg(a.filter(r => r.h === h)));
+
+  let peak = by.reduce(
+    (best, v, i) =>
+      Number.isFinite(v) && (best === -1 || v > by[best])
+        ? i : best,
+    -1
+  );
+
+  $('total').textContent = fmt(n);
+
+  $('totalNote').textContent =
+    pct(n / sum(all) * 100) +
+    ' of full-period rentals · ' +
+    fmt(a.length) + ' hours';
+
+  $('daily').textContent = fmt(dayAvg(a));
+  $('dailyNote').textContent = diff(dayAvg(a), dayAvg(all));
+
+  $('hourly').textContent = fmt(av);
+  $('hourlyNote').textContent = diff(av, avg(all));
+
+  $('peak').textContent =
+    peak < 0 || !n ? '—' : hh(peak);
+
+  $('peakNote').textContent =
+    peak < 0 || !n
+      ? 'No positive rentals'
+      : fmt(by[peak]) + ' rentals/hour · ' +
+        (av ? (by[peak] / av).toFixed(2) + '× selected mean' : '—');
+
+  $('status').textContent =
+    fmt(a.length) + ' / ' + fmt(all.length) +
+    ' hours · ' + days(a) + ' selected dates';
+
+  hourChart(by, peak);
+  seasonChart();
+  heatChart();
+  weatherChart();
+}
+
+
+const svg = (w, h, s) =>
+  `<svg viewBox="0 0 ${w} ${h}" role="group"
+    xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
+
+const txt = (x, y, t, anchor = 'middle', cls = '') =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}"
+    class="${cls}">${t}</text>`;
+
+const line = (x, y, X, Y, cls = 'grid', extra = '') =>
+  `<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}"
+    class="${cls}" ${extra}/>`;
+
+const scaleMax = v => Math.max(100, Math.ceil(v / 100) * 100);
+
+const finite = a => a.filter(Number.isFinite);
+
+const empty = id =>
+  $(id).innerHTML =
+    '<div class="empty">No records match these filters.</div>';
+
+
+function hourChart(by, peak) {
+
+  if (!selected.length) {
+    $('hourTitle').textContent = 'Average rentals by hour';
+    return empty('hourChart');
+  }
+
+  const base = hours.map(
+    h => avg(all.filter(r => r.h === h))
+  );
+
+  const W = 650, H = 185;
+  const L = 48, R = 18, T = 15, B = 28;
+
+  const max = scaleMax(Math.max(...finite([...by, ...base])));
+
+  const x = h => L + h * (W - L - R) / 23;
+
+  const y = n => H - B - n / max * (H - B - T);
+
+  let p = '';
+
+  for (let i = 0; i <= 4; i++) {
+    let v = max * i / 4;
+    p += line(L, y(v), W - R, y(v));
+    p += txt(L - 7, y(v) + 4, fmt(v), 'end');
+  }
+
+  p += line(L, H - B, W - R, H - B, 'axis');
+
+  for (let h of [0, 4, 8, 12, 16, 20, 23]) {
+    p += txt(x(h), H - 8, hh(h));
+  }
+
+  const path = a => a.map((v, i) =>
+    Number.isFinite(v)
+      ? `${i === 0 || !Number.isFinite(a[i - 1]) ? 'M' : 'L'}${x(i)},${y(v)}`
+      : ''
+  ).join(' ');
+
+  p += `<path d="${path(base)}" fill="none"
+          stroke="${gray}" stroke-width="2"
+          stroke-dasharray="5 4"/>`;
+
+  p += `<path d="${path(by)}" fill="none"
+          stroke="${blue}" stroke-width="2.5"/>`;
+
+  by.forEach((v, i) => {
+    if (Number.isFinite(v)) {
+
+      p += `<circle class="clickable" tabindex="0"
+              role="button"
+              aria-label="${hh(i)}: ${fmt(v)} average rentals; show details"
+              data-hour="${i}"
+              cx="${x(i)}" cy="${y(v)}"
+              r="${i === peak ? 4.5 : 3}"
+              fill="${i === peak ? orange : blue}">
+              <title>${hh(i)}: ${fmt(v)} rentals/hour</title>
+            </circle>`;
+    }
+  });
+
+  $('hourTitle').textContent =
+    peak >= 0 && sum(selected) > 0
+      ? 'Demand peaks at ' + hh(peak) + ' on average'
+      : 'Average rentals by hour';
+
+  $('hourChart').innerHTML = svg(W, H, p);
+
+  bind($('hourChart'), '[data-hour]', e =>
+    showDetail(
+      selected.filter(r => r.h === +e.dataset.hour),
+      'Hourly records · ' + hh(+e.dataset.hour)
+    )
+  );
+}
+
+
+function seasonChart() {
+
+  if (!selected.length) {
+    $('seasonTitle').textContent = 'Average hourly demand by season';
+    return empty('seasonChart');
+  }
+
+  const v = seasons.map(s => ({
+    s,
+    v: avg(selected.filter(r => r.s === s))
+  }))
+  .filter(d => Number.isFinite(d.v))
+  .sort((a, b) => b.v - a.v);
+
+  const W = 480, H = 180;
+  const L = 70, R = 50, T = 8, B = 27;
+
+  const max = scaleMax(Math.max(avg(all), ...v.map(d => d.v)));
+
+  const x = n => L + n / max * (W - L - R);
+
+  let p = '';
+
+  for (let i = 0; i <= 4; i++) {
+    let n = max * i / 4;
+    p += line(x(n), T, x(n), H - B);
+    p += txt(x(n), H - 8, fmt(n));
+  }
+
+  v.forEach((d, i) => {
+
+    let y = T + i * (H - B - T) / v.length + 5;
+    let h = Math.min(23, (H - B - T) / v.length - 9);
+
+    p += txt(L - 8, y + h / 2 + 4, d.s, 'end');
+
+    p += `<rect class="clickable" tabindex="0"
+            role="button"
+            aria-label="${d.s}: ${fmt(d.v)} rentals per hour; filter"
+            data-season="${d.s}"
+            x="${L}" y="${y}"
+            width="${x(d.v) - L}" height="${h}"
+            fill="${i === 0 ? blue : gray}">
+            <title>${d.s}: ${fmt(d.v)} rentals/hour</title>
+          </rect>`;
+
+    p += txt(
+      x(d.v) + 7,
+      y + h / 2 + 4,
+      fmt(d.v),
+      'start',
+      'em'
+    );
+  });
+
+  p += `<line x1="${x(avg(all))}" x2="${x(avg(all))}"
+          y1="${T}" y2="${H - B}"
+          stroke="${orange}"
+          stroke-dasharray="4 3" stroke-width="1.5">
+          <title>Full-period mean: ${fmt(avg(all))}</title>
+        </line>`;
+
+  $('seasonTitle').textContent =
+    v.length > 1 && v[0].v > 0
+      ? v[0].s + ' has the highest hourly demand'
+      : 'Average hourly demand by season';
+
+  $('seasonChart').innerHTML = svg(W, H, p);
+
+  bind($('seasonChart'), '[data-season]', e => {
+    $('season').value =
+      $('season').value === e.dataset.season
+        ? 'all'
+        : e.dataset.season;
+
+    render();
+  });
+}
+
+
+function heatChart() {
+
+  if (!selected.length) {
+    $('heatTitle').textContent = 'Weekly demand pattern';
+    $('heatMax').textContent = '—';
+    return empty('heatChart');
+  }
+
+  const W = 650, H = 170;
+  const L = 39, T = 8, R = 8, B = 23;
+
+  const cw = (W - L - R) / 24;
+  const ch = (H - T - B) / 7;
+
+  const a = weekdays.flatMap((_, d) =>
+    hours.map(h => ({
+      d,
+      h,
+      v: avg(selected.filter(r => r.day === d && r.h === h))
+    }))
+  );
+
+  const max = Math.max(1, ...finite(a.map(d => d.v)));
+
+  const best = a.reduce(
+    (b, d) => Number.isFinite(d.v) && (!b || d.v > b.v)
+      ? d : b,
+    null
+  );
+
+  let p = '';
+
+  weekdays.forEach((d, i) => {
+    p += txt(L - 6, T + i * ch + ch / 2 + 4, d, 'end');
+  });
+
+  hours.filter(h => h % 3 === 0 || h === 23).forEach(h => {
+    p += txt(L + h * cw + cw / 2, H - 6, h);
+  });
+
+  a.forEach(d => {
+
+    const x = L + d.h * cw;
+    const y = T + d.d * ch;
+    const ok = Number.isFinite(d.v);
+
+    p += `<rect
+      ${ok ? `class="clickable" tabindex="0" role="button"
+        data-cell="${d.d},${d.h}"
+        aria-label="${weekdays[d.d]} ${hh(d.h)}:
+        ${fmt(d.v)} rentals per hour; details"` : ''}
+      x="${x}" y="${y}"
+      width="${cw - 1.5}" height="${ch - 1.5}"
+      fill="${ok ? blue : '#fff'}"
+      fill-opacity="${ok ? .08 + .92 * d.v / max : 1}"
+      stroke="${ok ? 'none' : '#d7dde1'}">
+
+      <title>
+        ${weekdays[d.d]} ${hh(d.h)}:
+        ${ok ? fmt(d.v) + ' rentals/hour' : 'No records'}
+      </title>
+
+    </rect>`;
+  });
+
+  $('heatMax').textContent =
+    fmt(Math.max(0, ...finite(a.map(d => d.v))));
+
+  $('heatTitle').textContent =
+    best && best.v > 0
+      ? weekdays[best.d] + ' ' + hh(best.h) +
+        ' is the busiest weekly slot'
+      : 'Weekly demand pattern';
+
+  $('heatChart').innerHTML = svg(W, H, p);
+
+  bind($('heatChart'), '[data-cell]', e => {
+
+    let [d, h] = e.dataset.cell.split(',').map(Number);
+
+    showDetail(
+      selected.filter(r => r.day === d && r.h === h),
+      weekdays[d] + ' ' + hh(h) + ' · matching records'
+    );
+  });
+}
+
+
+function weatherChart() {
+
+  if (!selected.length) {
+    $('weatherTitle').textContent = 'Temperature and rental demand';
+    return empty('weatherChart');
+  }
+
+  const W = 480, H = 190;
+  const L = 48, R = 13, T = 12, B = 36;
+
+  const lo = Math.floor(Math.min(...all.map(r => r.t)) / 10) * 10;
+
+  const hi = Math.ceil(Math.max(...all.map(r => r.t)) / 10) * 10;
+
+  const max = scaleMax(Math.max(...all.map(r => r.n)));
+
+  const x = v => L + (v - lo) / (hi - lo) * (W - L - R);
+
+  const y = v => H - B - v / max * (H - B - T);
+
+  let p = '';
+
+  for (let i = 0; i <= 4; i++) {
+    let v = max * i / 4;
+    p += line(L, y(v), W - R, y(v));
+    p += txt(L - 6, y(v) + 4, fmt(v), 'end');
+  }
+
+  for (let t = lo; t <= hi; t += 10) {
+    p += txt(x(t), H - B + 14, t);
+  }
+
+  p += line(L, T, L, H - B, 'axis');
+  p += line(L, H - B, W - R, H - B, 'axis');
+
+  p += txt((L + W - R) / 2, H - 3, 'Temperature (°C)');
+
+  for (const r of selected) {
+
+    p += `<circle
+      cx="${x(r.t).toFixed(1)}"
+      cy="${y(r.n).toFixed(1)}"
+      r="1.4" fill="${blue}" opacity=".24"/>`;
+  }
+
+  const bins = new Map();
+
+  selected.forEach(r => {
+
+    let b = Math.floor(r.t / 5) * 5;
+
+    if (!bins.has(b)) bins.set(b, []);
+
+    bins.get(b).push(r);
+  });
+
+  let pts = [...bins]
+    .filter(([b, a]) => a.length >= 10)
+    .sort((a, b) => a[0] - b[0])
+    .map(([b, a]) => ({
+      t: a.reduce((s, r) => s + r.t, 0) / a.length,
+      n: avg(a)
+    }));
+
+  if (pts.length > 1) {
+
+    p += `<polyline
+      points="${pts.map(d => x(d.t) + ',' + y(d.n)).join(' ')}"
+      fill="none"
+      stroke="${orange}"
+      stroke-width="2.2">
+
+      <title>
+        Mean rental count in 5°C bands (at least 10 records)
+      </title>
+
+    </polyline>`;
+  }
+
+  $('weatherTitle').textContent = 'Temperature and rental demand';
+
+  $('weatherChart').innerHTML = svg(W, H, p);
+}
+
+
+function bind(root, selector, fn) {
+
+  root.querySelectorAll(selector).forEach(e => {
+
+    e.addEventListener('click', () => fn(e));
+
+    e.addEventListener('keydown', k => {
+
+      if (k.key === 'Enter' || k.key === ' ') {
+        k.preventDefault();
+        fn(e);
+      }
+    });
+  });
+}
+
+
+function showDetail(a, title) {
+
+  $('detailTitle').textContent = title;
+
+  $('detailSummary').textContent =
+    fmt(a.length) + ' records · ' +
+    fmt(sum(a)) + ' rentals · ' +
+    fmt(avg(a)) + ' rentals/hour';
+
+  $('detailRows').innerHTML = a.map(r => `
+    <tr>
+      <td>${r.date}</td>
+      <td>${hh(r.h)}</td>
+      <td>${fmt(r.n)}</td>
+      <td>${r.t}</td>
+      <td>${r.holiday}</td>
+      <td>${r.service}</td>
+    </tr>
+  `).join('');
+
+  $('detail').showModal();
+}
+
+
+$('close').onclick = () => $('detail').close();
+
+
+['season', 'day', 'holiday', 'service'].forEach(id => {
+  $(id).onchange = render;
+});
+
+
+$('reset').onclick = () => {
+
+  ['season', 'day', 'holiday', 'service'].forEach(id => {
+    $(id).value = 'all';
+  });
+
+  render();
+};
+
+
+$('file').onchange = async e => {
+
+  try {
+
+    if (e.target.files[0]) {
+      load(await e.target.files[0].text(), 'local CSV');
+    }
+
+  } catch (err) {
+
+    $('status').textContent = err.message;
+    $('status').className = 'alert';
+  }
+};
+
+
+async function init() {
+
+  for (const url of ['SeoulBikeData.csv']) {
+
+    try {
+
+      let r = await fetch(url, {
+        signal: AbortSignal.timeout(7000)
+      });
+
+      if (!r.ok) continue;
+
+      let text = await r.text();
+
+      if (all.length) return;
+
+      load(text, 'bundled source CSV');
+
+      return;
+
+    } catch (e) {
+      // Show the manual upload fallback if automatic loading fails.
+    }
+  }
+
+  if (all.length) return;
+
+  document.querySelector('.file').hidden = false;
+
+  $('status').textContent =
+    'Download the UCI CSV and select Load source CSV.';
+
+  $('status').className = 'alert';
+
+  ['hourChart', 'seasonChart', 'heatChart', 'weatherChart']
+    .forEach(id => {
+
+      $(id).innerHTML =
+        '<div class="empty">Load the original SeoulBikeData.csv to view actual results.</div>';
+    });
+}
+
 init();
-</script></body></html>
+
+</script>
+</body>
+</html>
